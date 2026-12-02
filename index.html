@@ -1,175 +1,174 @@
 <!DOCTYPE html>
-<html lang="zh-HK">
+<html lang="zh-Hant" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>日文生字跑步聽力與隨機播放機</title>
+  <!-- 載入 Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Google Fonts: Inter 與 Noto Sans TC / Noto Sans JP -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+HK:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
   <script>
     tailwind.config = {
+      darkMode: 'class',
       theme: {
         extend: {
           fontFamily: {
-            sans: ['"Noto Sans HK"', '"Inter"', 'sans-serif'],
-            jp: ['"Noto Sans JP"', '"Noto Sans HK"', 'sans-serif'],
+            sans: ['Inter', 'Noto Sans TC', 'Noto Sans JP', 'sans-serif'],
+            jp: ['Noto Sans JP', 'sans-serif'],
           },
         },
       },
     };
   </script>
-  <style>
-    /* 自訂捲軸與觸控友善樣式 */
-    body {
-      font-family: 'Noto Sans HK', 'Inter', sans-serif;
-    }
-    .jp-text {
-      font-family: 'Noto Sans JP', 'Noto Sans HK', sans-serif;
-    }
-    @keyframes pulse-ring {
-      0% { transform: scale(0.96); opacity: 0.85; }
-      50% { transform: scale(1.03); opacity: 1; }
-      100% { transform: scale(0.96); opacity: 0.85; }
-    }
-    .speaking-pulse {
-      animation: pulse-ring 1.8s infinite ease-in-out;
-    }
-  </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
-  <!-- 頂部導覽與提示橫幅 -->
-  <header class="border-b border-slate-800/90 bg-slate-900/80 backdrop-blur sticky top-0 z-30">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-slate-950 font-bold text-lg shadow-lg shadow-emerald-950/60">
-          跑
-        </div>
-        <div>
-          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">
-            日文生字跑步聽力與隨機播放機
-          </h1>
-          <p class="text-xs text-slate-400">
-            免裝 Python・瀏覽器內建語音・日文讀兩次 + 廣東話解釋
-          </p>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2">
-        <button
-          id="btnOpenGuide"
-          type="button"
-          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-700 transition"
-        >
-          錄音與匯出說明
-        </button>
-        <button
-          id="btnResetDefault"
-          type="button"
-          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800/70 hover:bg-rose-950/60 active:scale-95 text-slate-300 hover:text-rose-200 border border-slate-700 hover:border-rose-800/70 transition"
-        >
-          還原 30 個新手字
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <!-- 訊息提示列（取代 alert） -->
-  <div id="toastBanner" class="max-w-6xl mx-auto px-4 sm:px-6 pt-3 hidden">
-    <div id="toastInner" class="rounded-2xl px-4 py-3 text-xs sm:text-sm font-medium flex items-center justify-between gap-3 border">
-      <span id="toastMessage"></span>
-      <button id="btnCloseToast" type="button" class="text-xs opacity-75 hover:opacity-100 px-2 py-1 rounded-lg">
-        關閉
-      </button>
+  <!-- 頂部通知橫幅（取代 alert） -->
+  <div id="toastBanner" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden max-w-md w-[92%] transition-all duration-300">
+    <div id="toastInner" class="rounded-2xl px-4 py-3 shadow-2xl border backdrop-blur-md flex items-center justify-between gap-3 bg-slate-900/95 border-emerald-500/40 text-emerald-100">
+      <span id="toastMessage" class="text-sm font-medium leading-snug">訊息提示</span>
+      <button id="btnCloseToast" type="button" class="text-slate-400 hover:text-white p-1 rounded-lg">✕</button>
     </div>
   </div>
 
-  <!-- 主內容區：雙欄響應式佈局 -->
-  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-    <!-- 左側（7 欄）：跑步聽力播放器與語音設定 -->
-    <section class="lg:col-span-7 space-y-6">
+  <div class="max-w-3xl mx-auto px-4 py-6 sm:py-10 space-y-6">
+    <!-- 頁首標題列 -->
+    <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800/80 pb-5">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold mb-2">
+          <span>🏃‍♂️ 免安裝・支援鎖屏／耳機線控</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+          日文生字跑步隨身聽
+        </h1>
+        <p class="text-slate-400 text-sm mt-1">
+          自動連讀「日文 × 2 次 → 停頓思考 → 廣東話解釋」，支援隨機播放與自訂字庫
+        </p>
+      </div>
+      <div class="flex items-center gap-2 self-start sm:self-center">
+        <button
+          id="btnOpenGuide"
+          type="button"
+          class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-semibold border border-slate-700 transition"
+        >
+          📖 鎖屏及跑步設定貼士
+        </button>
+      </div>
+    </header>
+
+    <!-- 跑步播放主控台 -->
+    <section aria-label="跑步播放主控台" class="space-y-4">
       <!-- 播放器主卡片 -->
       <div class="rounded-3xl bg-gradient-to-b from-slate-900 to-slate-900/95 border border-slate-800 p-5 sm:p-7 shadow-2xl">
+        <!-- 背景播放保護狀態列 -->
+        <div id="bgProtectionBar" class="mb-4 rounded-2xl px-3.5 py-2.5 bg-slate-950/90 border border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="bgProtectDot" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+            <span id="bgProtectText" class="text-xs font-semibold text-slate-300">
+              背景播放保護：待機中（按「開始播放」自動啟動）
+            </span>
+          </div>
+          <span class="text-[11px] text-slate-400">支援鎖屏 / 耳機線控切歌</span>
+        </div>
+
         <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
           <div class="flex items-center gap-2">
             <span id="statusBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700">
-              <span id="statusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-              <span id="statusText">待命準備</span>
+              <span id="statusDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+              <span id="statusText">待機中</span>
             </span>
-            <span id="categoryBadge" class="px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+            <span id="categoryBadge" class="px-2.5 py-1 rounded-full text-xs font-medium bg-indigo-500/15 text-indigo-300 border border-indigo-500/25">
               日常問候
             </span>
           </div>
-          <div class="text-xs text-slate-400">
-            字庫總數：<strong id="totalCountDisplay" class="text-slate-200">30</strong> 個 ・ 已播：<strong id="playedCountDisplay" class="text-emerald-400">0</strong>
+          <div class="text-xs sm:text-sm text-slate-400 font-medium">
+            字庫總數：<span id="totalCountDisplay" class="text-white font-bold">30</span> 個
+            <span class="mx-1.5 text-slate-600">|</span>
+            本輪已聽：<span id="playedCountDisplay" class="text-emerald-400 font-bold">0</span> 個
           </div>
         </div>
 
-        <!-- 當前生字顯示區（跑步時瞥一眼就清楚） -->
-        <div id="currentCardBox" class="rounded-2xl bg-slate-950/90 border border-slate-800/90 p-5 sm:p-6 mb-6 text-center min-h-[190px] flex flex-col items-center justify-center">
-          <p id="stepHint" class="text-xs uppercase tracking-wider text-emerald-400/90 font-semibold mb-2">
+        <!-- 當前生字超大顯示區（方便跑步時一瞥看清） -->
+        <div id="currentCardBox" class="rounded-2xl bg-slate-950/80 border border-slate-800/90 p-6 sm:p-8 text-center space-y-3 transition-all">
+          <p id="stepHint" class="text-xs font-semibold uppercase tracking-wider text-emerald-400/90 h-4">
             按「開始播放」即可自動循環朗讀
           </p>
-          <div id="currentJp" class="jp-text text-3xl sm:text-5xl font-bold text-white tracking-wide mb-2">
+          <div id="currentJp" class="font-jp text-3xl sm:text-5xl font-bold text-white tracking-wide break-words leading-tight">
             おはようございます
           </div>
-          <div id="currentReading" class="jp-text text-sm sm:text-base text-slate-400 mb-3">
-            （日常問候・早晨）
+          <div id="currentReading" class="text-sm sm:text-base text-slate-400 font-medium">
+            第 1 / 30 個生字
           </div>
-          <div id="currentCn" class="text-lg sm:text-2xl font-semibold text-emerald-300">
-            早晨
+          <div class="pt-2 border-t border-slate-800/80">
+            <p id="currentCn" class="text-xl sm:text-2xl font-bold text-emerald-300">
+              早晨
+            </p>
           </div>
         </div>
 
-        <!-- 免手持大型控制按鈕 -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
-          <button
-            id="btnPlayToggle"
-            type="button"
-            class="col-span-2 sm:col-span-2 py-4 px-5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 font-bold text-base sm:text-lg shadow-lg shadow-emerald-950/70 transition flex items-center justify-center gap-2"
-          >
-            <span id="playIcon">▶</span>
-            <span id="playLabel">開始播放</span>
-          </button>
-
+        <!-- 大尺寸觸控控制按鈕列 -->
+        <div class="grid grid-cols-4 gap-2.5 sm:gap-3 mt-5">
           <button
             id="btnPrev"
             type="button"
-            class="py-4 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-slate-100 font-semibold text-sm border border-slate-700 transition"
+            class="col-span-1 py-4 px-3 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-slate-200 font-bold text-sm sm:text-base border border-slate-700 transition flex flex-col items-center justify-center gap-1"
+            title="上一個生字"
           >
-            ⏮ 上一個
+            <span class="text-lg">⏮</span>
+            <span class="text-xs">上一個</span>
+          </button>
+
+          <button
+            id="btnPlayToggle"
+            type="button"
+            class="col-span-2 py-4 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 font-extrabold text-base sm:text-lg shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2"
+          >
+            <span id="playIcon" class="text-xl">▶</span>
+            <span id="playLabel">開始播放</span>
           </button>
 
           <button
             id="btnNext"
             type="button"
-            class="py-4 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-slate-100 font-semibold text-sm border border-slate-700 transition"
+            class="col-span-1 py-4 px-3 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-slate-200 font-bold text-sm sm:text-base border border-slate-700 transition flex flex-col items-center justify-center gap-1"
+            title="下一個生字"
           >
-            下一個 ⏭
+            <span class="text-lg">⏭</span>
+            <span class="text-xs">下一個</span>
           </button>
         </div>
 
-        <!-- 播放模式與音訊錄製列 -->
-        <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-800/80">
-          <div class="flex items-center gap-2">
+        <!-- 播放模式與音檔匯出列 -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mt-4 pt-4 border-t border-slate-800/80">
+          <!-- 播放順序切換 -->
+          <div class="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800">
             <button
               id="btnModeShuffle"
               type="button"
-              class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition"
+              class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 transition"
             >
               🔀 隨機播放
             </button>
             <button
               id="btnModeSeq"
               type="button"
-              class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition"
+              class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition"
             >
-              🔁 順序循環
+              🔁 順序播放
             </button>
           </div>
 
-          <div class="flex items-center gap-2">
+          <!-- 離線 WAV 匯出與錄音 -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              id="btnExportOfflineWav"
+              type="button"
+              class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 transition"
+            >
+              💾 匯出離線音檔 (.wav)
+            </button>
             <button
               id="btnRecordToggle"
               type="button"
@@ -187,19 +186,41 @@
         </div>
       </div>
 
-      <!-- 語速、停頓與聲線設定卡片 -->
-      <div class="rounded-3xl bg-slate-900 border border-slate-800 p-5 sm:p-6 space-y-5">
+      <!-- 手機鎖屏與背景播放貼士橫幅 -->
+      <div class="rounded-3xl bg-slate-900/90 border border-slate-800 p-4 sm:p-5 space-y-2.5">
         <div class="flex items-center justify-between">
-          <h2 class="text-base font-bold text-white">語音與跑步節奏設定</h2>
-          <span class="text-xs text-slate-400">朗讀次序：日文 → 日文 → 中文</span>
+          <h3 class="text-xs sm:text-sm font-bold text-emerald-300 flex items-center gap-1.5">
+            <span>📱</span>
+            <span>iPhone / Android 鎖屏播放貼士</span>
+          </h3>
+          <span class="text-[11px] text-slate-400">已啟用靜音音訊保活 + Media Session</span>
         </div>
+        <ul class="text-xs text-slate-300 space-y-1.5 leading-relaxed list-disc pl-4">
+          <li>
+            <strong class="text-white">鎖屏與耳機控制：</strong>按下「開始播放」後，系統會將本頁識別為音樂播放器；鎖屏畫面與藍牙耳機均可直接按「暫停 / 下一首 / 上一首」。
+          </li>
+          <li>
+            <strong class="text-white">Android (Chrome)：</strong>建議於手機「設定 → 應用程式 → Chrome → 電池」設為<strong class="text-emerald-300">「不受限制」</strong>，避免跑步鎖屏數分鐘後被省電機制暫停。
+          </li>
+          <li>
+            <strong class="text-white">iPhone (Safari)：</strong>部分 iOS 版本會在鎖屏後限制系統語音引擎；如遇鎖屏無聲，可開啟下方「防止自動鎖屏模式」，或按「匯出離線音檔 (.wav)」放入手機「檔案 / 音樂 App」播放（100% 支援鎖屏）。
+          </li>
+        </ul>
+      </div>
+
+      <!-- 語速、停頓與聲線設定卡片 -->
+      <div class="rounded-3xl bg-slate-900/90 border border-slate-800 p-5 sm:p-6 space-y-4">
+        <h2 class="text-sm font-bold text-slate-200 flex items-center gap-2">
+          <span>⚙️</span>
+          <span>語音與跑步節奏微調</span>
+        </h2>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <!-- 日文語速 -->
           <div class="rounded-2xl bg-slate-950/70 border border-slate-800/80 p-4">
             <div class="flex justify-between text-xs sm:text-sm mb-2">
-              <label for="rateRange" class="font-medium text-slate-300">朗讀語速</label>
-              <span id="rateValue" class="font-bold text-emerald-400">0.90x</span>
+              <label for="rateRange" class="font-medium text-slate-300">日文朗讀語速</label>
+              <span id="rateValue" class="font-bold text-emerald-400">0.90x（推薦新手）</span>
             </div>
             <input
               id="rateRange"
@@ -211,9 +232,9 @@
               class="w-full accent-emerald-400 cursor-pointer"
             />
             <div class="flex justify-between text-[11px] text-slate-500 mt-1">
-              <span>慢速（新手跟讀）</span>
-              <span>正常</span>
-              <span>較快</span>
+              <span>0.6x 慢速</span>
+              <span>1.0x 標準</span>
+              <span>1.3x 快速</span>
             </div>
           </div>
 
@@ -227,7 +248,7 @@
               id="pauseRange"
               type="range"
               min="0.5"
-              max="5"
+              max="3.0"
               step="0.5"
               value="1.5"
               class="w-full accent-emerald-400 cursor-pointer"
@@ -235,34 +256,29 @@
             <div class="flex justify-between text-[11px] text-slate-500 mt-1">
               <span>0.5s</span>
               <span>留空回想意思</span>
-              <span>5.0s</span>
+              <span>3.0s</span>
             </div>
           </div>
         </div>
 
-        <!-- 聲線選擇 -->
+        <!-- 聲線選擇器 -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label for="jpVoiceSelect" class="block text-xs font-medium text-slate-400 mb-1.5">
-              日文語音聲線（系統可用）
-            </label>
+            <label for="jpVoiceSelect" class="block text-xs font-medium text-slate-400 mb-1.5">日文發音聲線</label>
             <select
               id="jpVoiceSelect"
-              class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-emerald-400"
+              class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2.5 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-emerald-500"
             >
-              <option value="">偵測系統日文語音中...</option>
+              <option value="">自動偵測日文聲線</option>
             </select>
           </div>
-
           <div>
-            <label for="cnVoiceSelect" class="block text-xs font-medium text-slate-400 mb-1.5">
-              中文解釋聲線（系統可用）
-            </label>
+            <label for="cnVoiceSelect" class="block text-xs font-medium text-slate-400 mb-1.5">中文解釋聲線（廣東話 / 國語）</label>
             <select
               id="cnVoiceSelect"
-              class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-emerald-400"
+              class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2.5 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-emerald-500"
             >
-              <option value="">偵測系統中文語音中...</option>
+              <option value="">自動偵測廣東話聲線</option>
             </select>
           </div>
         </div>
@@ -270,8 +286,8 @@
         <!-- 螢幕恆亮提示 -->
         <div class="flex items-center justify-between gap-3 rounded-2xl bg-slate-950/60 border border-slate-800/70 px-4 py-3">
           <div>
-            <p class="text-xs sm:text-sm font-medium text-slate-200">嘗試保持螢幕喚醒（跑步時防休眠）</p>
-            <p class="text-xs text-slate-400">視乎手機瀏覽器支援度，部分機型需於系統設定允許</p>
+            <p class="text-xs sm:text-sm font-medium text-slate-200">防止自動鎖屏模式（Screen Wake Lock）</p>
+            <p class="text-xs text-slate-400">保持螢幕微亮不自動休眠，確保 iOS / Android 語音引擎持續運作</p>
           </div>
           <input
             id="wakeLockToggle"
@@ -283,12 +299,44 @@
       </div>
     </section>
 
-    <!-- 右側（5 欄）：生字管理、新增/編輯與匯入匯出 -->
-    <section class="lg:col-span-5 space-y-6">
+    <!-- 生字庫管理與匯入匯出 -->
+    <section aria-label="生字庫管理" class="rounded-3xl bg-slate-900/90 border border-slate-800 p-5 sm:p-6 space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-white">📚 專屬生字清單（可自由增刪與匯入）</h2>
+          <p class="text-xs text-slate-400 mt-0.5">所有修改會自動儲存在瀏覽器中；點擊列表任何生字可即時試聽</p>
+        </div>
+
+        <!-- 匯出 / 匯入按鈕群 -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="btnExportCsv"
+            type="button"
+            class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 transition"
+          >
+            📤 匯出 CSV
+          </button>
+          <button
+            id="btnExportJson"
+            type="button"
+            class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 transition"
+          >
+            📤 匯出 JSON
+          </button>
+          <label
+            for="importFileInput"
+            class="px-3 py-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-xs font-semibold text-indigo-300 border border-indigo-500/30 cursor-pointer transition"
+          >
+            📥 匯入 CSV / JSON
+          </label>
+          <input id="importFileInput" type="file" accept=".csv,.txt,.json" class="hidden" />
+        </div>
+      </div>
+
       <!-- 新增 / 編輯生字表單 -->
-      <div class="rounded-3xl bg-slate-900 border border-slate-800 p-5 sm:p-6">
-        <div class="flex items-center justify-between mb-4">
-          <h2 id="formTitle" class="text-base font-bold text-white">新增生字到清單</h2>
+      <form id="vocabForm" class="rounded-2xl bg-slate-950/70 border border-slate-800 p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <span id="formTitle" class="text-xs font-bold text-emerald-400">➕ 新增生字到清單</span>
           <button
             id="btnCancelEdit"
             type="button"
@@ -298,187 +346,140 @@
           </button>
         </div>
 
-        <form id="vocabForm" class="space-y-3.5">
-          <input type="hidden" id="editIndex" value="-1" />
+        <input type="hidden" id="editIndex" value="-1" />
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label for="inputJp" class="block text-xs font-medium text-slate-400 mb-1">
-                日文（字詞或短語）*
-              </label>
-              <input
-                id="inputJp"
-                type="text"
-                required
-                placeholder="例如：ご飯を食べます"
-                class="jp-text w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-emerald-400"
-              />
-            </div>
-
-            <div>
-              <label for="inputCn" class="block text-xs font-medium text-slate-400 mb-1">
-                廣東話 / 中文解釋 *
-              </label>
-              <input
-                id="inputCn"
-                type="text"
-                required
-                placeholder="例如：食飯"
-                class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-emerald-400"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label for="inputCategory" class="block text-xs font-medium text-slate-400 mb-1">
-              分類標籤
-            </label>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-5">
+            <label for="inputJp" class="sr-only">日文生字</label>
             <input
-              id="inputCategory"
+              id="inputJp"
               type="text"
-              list="categorySuggestions"
-              placeholder="例如：核心動詞・ます形"
-              class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-emerald-400"
+              required
+              placeholder="日文（例：食べます / ゆっくり）"
+              class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
             />
-            <datalist id="categorySuggestions">
-              <option value="日常問候"></option>
-              <option value="核心動詞・ます形"></option>
-              <option value="日常形容詞"></option>
-              <option value="副詞與時間"></option>
-              <option value="自訂生字"></option>
-            </datalist>
           </div>
+          <div class="sm:col-span-4">
+            <label for="inputCn" class="sr-only">廣東話或中文解釋</label>
+            <input
+              id="inputCn"
+              type="text"
+              required
+              placeholder="解釋（例：食 / 慢慢地）"
+              class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+            />
+          </div>
+          <div class="sm:col-span-3">
+            <label for="inputCategory" class="sr-only">分類</label>
+            <select
+              id="inputCategory"
+              class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-emerald-500"
+            >
+              <option value="日常問候">日常問候</option>
+              <option value="核心動詞">核心動詞</option>
+              <option value="常用形容詞">常用形容詞</option>
+              <option value="副詞與時間">副詞與時間</option>
+              <option value="自訂生字" selected>自訂生字</option>
+            </select>
+          </div>
+        </div>
 
+        <div class="flex justify-end">
           <button
             id="btnSubmitVocab"
             type="submit"
-            class="w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 font-bold text-sm transition"
+            class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm transition"
           >
-            + 加入生字庫
+            加入生字庫
           </button>
-        </form>
-
-        <!-- 匯入 / 匯出工具 -->
-        <div class="mt-5 pt-4 border-t border-slate-800/80 space-y-2.5">
-          <div class="flex flex-wrap gap-2">
-            <button
-              id="btnExportCsv"
-              type="button"
-              class="flex-1 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 transition"
-            >
-              匯出 CSV
-            </button>
-            <button
-              id="btnExportJson"
-              type="button"
-              class="flex-1 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 transition"
-            >
-              匯出 JSON
-            </button>
-            <label
-              for="importFileInput"
-              class="flex-1 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-emerald-300 border border-slate-700 transition text-center cursor-pointer"
-            >
-              匯入 CSV / JSON
-            </label>
-            <input id="importFileInput" type="file" accept=".csv,.json,.txt" class="hidden" />
-          </div>
-          <p class="text-[11px] text-slate-500">
-            支援每行「日文,中文解釋」或「日文,中文解釋,分類」格式匯入；所有變更會自動儲存於本機瀏覽器。
-          </p>
         </div>
+      </form>
+
+      <!-- 搜尋與重設預設清單 -->
+      <div class="flex flex-col sm:flex-row gap-2.5 justify-between">
+        <input
+          id="searchInput"
+          type="search"
+          placeholder="🔍 搜尋日文、意思或分類..."
+          class="w-full sm:w-72 rounded-xl bg-slate-950 border border-slate-800 px-3.5 py-2 text-xs sm:text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+        />
+        <button
+          id="btnResetDefault"
+          type="button"
+          class="px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/25 text-xs font-semibold transition self-start sm:self-auto"
+        >
+          ↺ 還原預設 30 個新手生字
+        </button>
       </div>
 
-      <!-- 生字列表卡片 -->
-      <div class="rounded-3xl bg-slate-900 border border-slate-800 p-5 sm:p-6">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h2 class="text-base font-bold text-white">生字清單</h2>
-          <input
-            id="searchInput"
-            type="search"
-            placeholder="搜尋日文、中文或分類..."
-            class="w-full sm:w-48 rounded-xl bg-slate-950 border border-slate-700 px-3 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-400"
-          />
-        </div>
-
-        <div id="vocabListContainer" class="max-h-[440px] overflow-y-auto space-y-2 pr-1">
-          <!-- 動態渲染生字項目 -->
-        </div>
+      <!-- 生字列表容器 -->
+      <div id="vocabListContainer" class="divide-y divide-slate-800/80 rounded-2xl bg-slate-950/60 border border-slate-800/80 max-h-[420px] overflow-y-auto">
+        <!-- 由 JS 動態渲染 -->
       </div>
     </section>
-  </main>
+  </div>
 
-  <!-- 錄音與匯出說明 Modal -->
-  <div id="guideModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="max-w-xl w-full rounded-3xl bg-slate-900 border border-slate-700 p-6 space-y-4 shadow-2xl">
-      <div class="flex items-center justify-between">
-        <h3 class="text-lg font-bold text-white">如何取得獨立音檔 / 離線跑步聽？</h3>
-        <button id="btnCloseGuide" type="button" class="text-slate-400 hover:text-white text-xl leading-none px-2">
-          ×
-        </button>
+  <!-- 跑步使用貼士彈窗 -->
+  <div id="guideModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="max-w-lg w-full rounded-3xl bg-slate-900 border border-slate-700 p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-lg font-bold text-white">🏃‍♂️ 手機鎖屏及跑步設定貼士</h3>
+        <button id="btnCloseGuide" type="button" class="text-slate-400 hover:text-white p-1">✕</button>
       </div>
       <div class="space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
         <p>
-          <strong class="text-emerald-300">1. 直接在瀏覽器聽力播放：</strong>
-          無需安裝任何軟件，撳「開始播放」就會自動依「日文 → 日文 → 廣東話」順序朗讀，支援「隨機播放」與「順序循環」。
+          <strong class="text-emerald-300">1. 背景與鎖屏保活技術（MediaSession + 音訊保活）：</strong>
+          按下播放時，網頁會在背景循環播放極微弱的無聲 WAV 音軌，讓 iOS Safari 與 Android Chrome 將網頁視為媒體播放器，並在鎖屏畫面顯示目前日文生字與「上一首 / 下一首 / 暫停」按鈕。
         </p>
         <p>
-          <strong class="text-amber-300">2. 錄製分頁音訊下載：</strong>
-          部分桌面版 Chrome / Edge 支援「錄製分頁音訊」；撳開始錄音後播放你想錄的字詞，再撳停止即可下載錄音檔。若手機或瀏覽器不支援直接擷取合成語音串流，建議直接用本頁播放，或將匯出嘅 CSV 貼去線上 TTS 網站生成獨立 MP3。
+          <strong class="text-sky-300">2. 一鍵匯出離線音檔 (.wav)：</strong>
+          若你的手機系統在極端省電模式下仍限制網頁語音，可按「匯出離線音檔 (.wav)」產生帶有節奏提示音與對應時長的離線音檔（或於桌面瀏覽器用「錄製分頁音訊」直接錄下完整人聲串燒），再傳入手機「檔案 / 音樂 / VLC」離線鎖屏播放。
         </p>
         <p>
-          <strong class="text-sky-300">3. 跑步實戰建議：</strong>
+          <strong class="text-amber-300">3. 跑步實戰建議：</strong>
           每次跑步只保留 20–30 個新字喺清單入面，將「生字之間間隔」調至 1.5–2.5 秒，聽完日文時喺腦海諗一諗意思，再聽廣東話核對。
         </p>
       </div>
       <div class="pt-2 flex justify-end">
-        <button
-          id="btnGotItGuide"
-          type="button"
-          class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition"
-        >
-          明白，開始使用
+        <button id="btnGotItGuide" type="button" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm">
+          明白，開始聽生字
         </button>
       </div>
     </div>
   </div>
+
+  <!-- 隱藏的 HTML5 Audio 元素：用於觸發系統媒體工作階段與防止背景休眠 -->
+  <audio id="keepAliveAudio" loop playsinline preload="auto" class="hidden"></audio>
 
   <script>
     /**
      * 預設 30 個日文新手第一階段核心生字（涵蓋日常問候、核心動詞・ます形、日常形容詞、副詞與時間）
      */
     const DEFAULT_VOCAB = [
-      // 1. 日常問候（6 個）
       { jp: 'おはようございます', cn: '早晨', category: '日常問候' },
       { jp: 'こんにちは', cn: '你好 或 日安', category: '日常問候' },
       { jp: 'こんばんは', cn: '晚上好', category: '日常問候' },
       { jp: 'ありがとうございます', cn: '多謝', category: '日常問候' },
       { jp: 'すみません', cn: '唔好意思 或 借過', category: '日常問候' },
       { jp: '大丈夫です', cn: '無問題 或 唔使客氣', category: '日常問候' },
-
-      // 2. 核心動詞・ます形（10 個）
-      { jp: '行きます', cn: '去', category: '核心動詞・ます形' },
-      { jp: '来ます', cn: '來', category: '核心動詞・ます形' },
-      { jp: '帰ります', cn: '返屋企 或 返去', category: '核心動詞・ます形' },
-      { jp: '食べます', cn: '食', category: '核心動詞・ます形' },
-      { jp: '飲みます', cn: '飲', category: '核心動詞・ます形' },
-      { jp: '見ます', cn: '睇 或 觀看', category: '核心動詞・ます形' },
-      { jp: '聞きます', cn: '聽 或 問', category: '核心動詞・ます形' },
-      { jp: '買います', cn: '買', category: '核心動詞・ます形' },
-      { jp: '話します', cn: '講 或 傾偈', category: '核心動詞・ます形' },
-      { jp: '休みます', cn: '休息 或 請假', category: '核心動詞・ます形' },
-
-      // 3. 日常形容詞（8 個）
-      { jp: '楽しいです', cn: '好開心', category: '日常形容詞' },
-      { jp: '美味しいです', cn: '好好食', category: '日常形容詞' },
-      { jp: '難しいです', cn: '好難', category: '日常形容詞' },
-      { jp: '優しいです', cn: '溫柔 或 親切', category: '日常形容詞' },
-      { jp: '忙しいです', cn: '好忙', category: '日常形容詞' },
-      { jp: '元気です', cn: '精神好 或 身體健康', category: '日常形容詞' },
-      { jp: '好きです', cn: '鍾意', category: '日常形容詞' },
-      { jp: '綺麗です', cn: '靚 或 乾淨', category: '日常形容詞' },
-
-      // 4. 副詞與時間（6 個）
+      { jp: '行きます', cn: '去', category: '核心動詞' },
+      { jp: '来ます', cn: '來', category: '核心動詞' },
+      { jp: '帰ります', cn: '返屋企 或 返去', category: '核心動詞' },
+      { jp: '食べます', cn: '食', category: '核心動詞' },
+      { jp: '飲みます', cn: '飲', category: '核心動詞' },
+      { jp: '見ます', cn: '睇 或 觀看', category: '核心動詞' },
+      { jp: '聞きます', cn: '聽 或 問', category: '核心動詞' },
+      { jp: '買います', cn: '買', category: '核心動詞' },
+      { jp: '話します', cn: '講 或 傾偈', category: '核心動詞' },
+      { jp: '休みます', cn: '休息 或 請假', category: '核心動詞' },
+      { jp: '楽しいです', cn: '好開心', category: '常用形容詞' },
+      { jp: '美味しいです', cn: '好好食', category: '常用形容詞' },
+      { jp: '難しいです', cn: '好難', category: '常用形容詞' },
+      { jp: '優しいです', cn: '溫柔 或 親切', category: '常用形容詞' },
+      { jp: '忙しいです', cn: '好忙', category: '常用形容詞' },
+      { jp: '元気です', cn: '精神好 或 身體健康', category: '常用形容詞' },
+      { jp: '好きです', cn: '鍾意', category: '常用形容詞' },
+      { jp: '綺麗です', cn: '靚 或 乾淨', category: '常用形容詞' },
       { jp: 'ゆっくり', cn: '慢慢地', category: '副詞與時間' },
       { jp: 'もうすぐ', cn: '好快就', category: '副詞與時間' },
       { jp: 'とても', cn: '非常', category: '副詞與時間' },
@@ -487,7 +488,7 @@
       { jp: '明日', cn: '聽日', category: '副詞與時間' },
     ];
 
-    const STORAGE_KEY = 'jp_run_vocab_v1';
+    const STORAGE_KEY = 'jp_running_vocab_v1';
 
     // 應用程式狀態管理
     const state = {
@@ -495,19 +496,21 @@
       currentIndex: 0,
       isPlaying: false,
       isPaused: false,
-      mode: 'shuffle', // 'shuffle' | 'sequential'
+      mode: 'shuffle', // 'shuffle' | 'sequence'
       rate: 0.9,
       pauseSeconds: 1.5,
-      jpVoiceName: '',
-      cnVoiceName: '',
-      voices: [],
       playedSet: new Set(),
-      sessionToken: 0, // 用於取消進行中的非同步朗讀與計時
+      sessionToken: 0,
+      voices: [],
+      selectedJpVoiceURI: '',
+      selectedCnVoiceURI: '',
       wakeLock: null,
       mediaRecorder: null,
       recordedChunks: [],
       isRecording: false,
       searchQuery: '',
+      watchdogTimer: null,
+      keepAliveReady: false,
     };
 
     // DOM 元素快取
@@ -516,6 +519,9 @@
       toastInner: document.getElementById('toastInner'),
       toastMessage: document.getElementById('toastMessage'),
       btnCloseToast: document.getElementById('btnCloseToast'),
+      bgProtectionBar: document.getElementById('bgProtectionBar'),
+      bgProtectDot: document.getElementById('bgProtectDot'),
+      bgProtectText: document.getElementById('bgProtectText'),
       statusBadge: document.getElementById('statusBadge'),
       statusDot: document.getElementById('statusDot'),
       statusText: document.getElementById('statusText'),
@@ -534,6 +540,7 @@
       btnNext: document.getElementById('btnNext'),
       btnModeShuffle: document.getElementById('btnModeShuffle'),
       btnModeSeq: document.getElementById('btnModeSeq'),
+      btnExportOfflineWav: document.getElementById('btnExportOfflineWav'),
       btnRecordToggle: document.getElementById('btnRecordToggle'),
       downloadAudioLink: document.getElementById('downloadAudioLink'),
       rateRange: document.getElementById('rateRange'),
@@ -561,36 +568,223 @@
       btnCloseGuide: document.getElementById('btnCloseGuide'),
       btnGotItGuide: document.getElementById('btnGotItGuide'),
       guideModal: document.getElementById('guideModal'),
+      keepAliveAudio: document.getElementById('keepAliveAudio'),
     };
 
     /**
-     * 顯示提示訊息（取代 alert）
+     * 動態生成一段 2 秒極微弱（幾乎無聲但非全零，避免被手機系統省電靜音偵測剔除）的 WAV Blob URL
      */
-    function showToast(message, type = 'info') {
-      const styleMap = {
-        info: 'bg-slate-900 border-slate-700 text-slate-200',
-        success: 'bg-emerald-950/90 border-emerald-700/80 text-emerald-200',
-        warn: 'bg-amber-950/90 border-amber-700/80 text-amber-200',
-        error: 'bg-rose-950/90 border-rose-700/80 text-rose-200',
+    function createKeepAliveWavUrl() {
+      const sampleRate = 8000;
+      const durationSec = 2;
+      const numSamples = sampleRate * durationSec;
+      const dataSize = numSamples * 2;
+      const buffer = new ArrayBuffer(44 + dataSize);
+      const view = new DataView(buffer);
+
+      const writeStr = (offset, str) => {
+        for (let i = 0; i < str.length; i++) {
+          view.setUint8(offset + i, str.charCodeAt(i));
+        }
       };
-      els.toastInner.className = `rounded-2xl px-4 py-3 text-xs sm:text-sm font-medium flex items-center justify-between gap-3 border ${styleMap[type] || styleMap.info}`;
-      els.toastMessage.textContent = message;
-      els.toastBanner.classList.remove('hidden');
+
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + dataSize, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true); // PCM
+      view.setUint16(20, 1, true);  // Linear quantization
+      view.setUint16(22, 1, true);  // Mono
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, dataSize, true);
+
+      // 寫入振幅極低（±2 / 32767，約 -84dB 人耳完全聽不見）的訊號以保持音訊通道活躍
+      for (let i = 0; i < numSamples; i++) {
+        const sample = (i % 2 === 0) ? 2 : -2;
+        view.setInt16(44 + i * 2, sample, true);
+      }
+
+      const blob = new Blob([buffer], { type: 'audio/wav' });
+      return URL.createObjectURL(blob);
     }
 
     /**
-     * 儲存字庫至 localStorage
+     * 啟動背景音訊保活與 Media Session API
      */
-    function saveVocab() {
+    async function activateBackgroundAudioKeepAlive() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.vocab));
+        if (!state.keepAliveReady) {
+          els.keepAliveAudio.src = createKeepAliveWavUrl();
+          els.keepAliveAudio.volume = 0.02;
+          state.keepAliveReady = true;
+        }
+        await els.keepAliveAudio.play();
+        updateMediaSessionMetadata();
+        if ('mediaSession' in navigator) {
+          navigator.mediaSession.playbackState = 'playing';
+        }
+        updateBgProtectionUI(true);
       } catch (err) {
-        console.error('儲存字庫失敗:', err);
+        console.warn('啟動背景音訊保活失敗:', err);
+        updateBgProtectionUI(false);
       }
     }
 
     /**
-     * 載入字庫（優先讀取 localStorage，否則使用預設 30 個生字）
+     * 停止背景音訊保活
+     */
+    function deactivateBackgroundAudioKeepAlive() {
+      try {
+        els.keepAliveAudio.pause();
+        if ('mediaSession' in navigator) {
+          navigator.mediaSession.playbackState = 'paused';
+        }
+      } catch (err) {
+        console.debug('停止背景音訊保活:', err);
+      }
+      updateBgProtectionUI(false);
+    }
+
+    /**
+     * 更新頂部「背景播放保護」狀態列
+     */
+    function updateBgProtectionUI(active) {
+      if (active) {
+        els.bgProtectionBar.className = 'mb-4 rounded-2xl px-3.5 py-2.5 bg-emerald-950/40 border border-emerald-500/40 flex flex-wrap items-center justify-between gap-2';
+        els.bgProtectDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
+        els.bgProtectText.className = 'text-xs font-semibold text-emerald-300';
+        els.bgProtectText.textContent = '背景播放保護：已啟動 (MediaSession + 音訊保活)';
+      } else {
+        els.bgProtectionBar.className = 'mb-4 rounded-2xl px-3.5 py-2.5 bg-slate-950/90 border border-slate-800 flex flex-wrap items-center justify-between gap-2';
+        els.bgProtectDot.className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
+        els.bgProtectText.className = 'text-xs font-semibold text-slate-300';
+        els.bgProtectText.textContent = '背景播放保護：待機中（按「開始播放」自動啟動）';
+      }
+    }
+
+    /**
+     * 設定 Media Session API 鎖屏資訊與耳機按鍵事件
+     */
+    function setupMediaSessionHandlers() {
+      if (!('mediaSession' in navigator)) return;
+
+      try {
+        navigator.mediaSession.setActionHandler('play', () => {
+          if (!state.isPlaying) {
+            startPlayback();
+          }
+        });
+        navigator.mediaSession.setActionHandler('pause', () => {
+          if (state.isPlaying) {
+            stopPlayback();
+          }
+        });
+        navigator.mediaSession.setActionHandler('stop', () => {
+          if (state.isPlaying) {
+            stopPlayback();
+          }
+        });
+        navigator.mediaSession.setActionHandler('nexttrack', () => {
+          if (!state.vocab.length) return;
+          const nextIdx = pickNextIndex();
+          state.currentIndex = nextIdx;
+          renderCurrentWord();
+          if (state.isPlaying) {
+            restartLoopFromCurrent();
+          } else {
+            playSingleWordSequence(nextIdx, ++state.sessionToken, false);
+          }
+        });
+        navigator.mediaSession.setActionHandler('previoustrack', () => {
+          if (!state.vocab.length) return;
+          const prevIdx = (state.currentIndex - 1 + state.vocab.length) % state.vocab.length;
+          state.currentIndex = prevIdx;
+          renderCurrentWord();
+          if (state.isPlaying) {
+            restartLoopFromCurrent();
+          } else {
+            playSingleWordSequence(prevIdx, ++state.sessionToken, false);
+          }
+        });
+      } catch (err) {
+        console.debug('MediaSession ActionHandler 註冊提示:', err);
+      }
+    }
+
+    /**
+     * 動態更新鎖屏畫面顯示的目前生字標題與解釋
+     */
+    function updateMediaSessionMetadata() {
+      if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
+      const item = state.vocab[state.currentIndex];
+      if (!item) return;
+
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: `${item.jp}（${item.category || '日文生字'}）`,
+          artist: item.cn,
+          album: '日文跑步生字隨身聽',
+        });
+      } catch (err) {
+        console.debug('更新 MediaMetadata 失敗:', err);
+      }
+    }
+
+    /**
+     * 啟動 SpeechSynthesis 看門狗：防止 iOS Safari / Android Chrome 在鎖屏切換時卡在 paused 狀態
+     */
+    function startSpeechWatchdog() {
+      stopSpeechWatchdog();
+      state.watchdogTimer = setInterval(() => {
+        if (!state.isPlaying || !('speechSynthesis' in window)) return;
+        if (window.speechSynthesis.paused) {
+          try {
+            window.speechSynthesis.resume();
+          } catch (err) {
+            console.debug('Watchdog resume 失敗:', err);
+          }
+        }
+        if (els.keepAliveAudio.paused && state.keepAliveReady) {
+          els.keepAliveAudio.play().catch(() => {});
+        }
+      }, 1500);
+    }
+
+    function stopSpeechWatchdog() {
+      if (state.watchdogTimer) {
+        clearInterval(state.watchdogTimer);
+        state.watchdogTimer = null;
+      }
+    }
+
+    /**
+     * 顯示提示訊息（取代 alert）
+     */
+    let toastTimer = null;
+    function showToast(message, type = 'info') {
+      els.toastMessage.textContent = message;
+      els.toastBanner.classList.remove('hidden');
+
+      if (type === 'error') {
+        els.toastInner.className = 'rounded-2xl px-4 py-3 shadow-2xl border backdrop-blur-md flex items-center justify-between gap-3 bg-rose-950/95 border-rose-500/50 text-rose-100';
+      } else if (type === 'warn') {
+        els.toastInner.className = 'rounded-2xl px-4 py-3 shadow-2xl border backdrop-blur-md flex items-center justify-between gap-3 bg-amber-950/95 border-amber-500/50 text-amber-100';
+      } else {
+        els.toastInner.className = 'rounded-2xl px-4 py-3 shadow-2xl border backdrop-blur-md flex items-center justify-between gap-3 bg-slate-900/95 border-emerald-500/40 text-emerald-100';
+      }
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        els.toastBanner.classList.add('hidden');
+      }, 4200);
+    }
+
+    /**
+     * 從 localStorage 載入或初始化預設生字庫
      */
     function loadVocab() {
       try {
@@ -598,303 +792,96 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            state.vocab = parsed.filter(item => item && item.jp && item.cn).map(item => ({
-              jp: String(item.jp).trim(),
-              cn: String(item.cn).trim(),
-              category: String(item.category || '自訂生字').trim(),
-            }));
+            state.vocab = parsed;
+            return;
           }
         }
       } catch (err) {
-        console.warn('讀取本機字庫失敗，改用預設清單:', err);
+        console.error('讀取生字庫失敗:', err);
       }
+      state.vocab = DEFAULT_VOCAB.map((item) => ({ ...item }));
+      saveVocab();
+    }
 
-      if (!state.vocab.length) {
-        state.vocab = DEFAULT_VOCAB.map(item => ({ ...item }));
-        saveVocab();
+    function saveVocab() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.vocab));
+      } catch (err) {
+        console.error('儲存生字庫失敗:', err);
       }
     }
 
     /**
-     * 載入系統可用的語音聲線並自動匹配日文與廣東話/中文
+     * 載入系統可用的日文與廣東話/中文語音聲線
      */
     function loadVoices() {
-      if (!('speechSynthesis' in window)) {
-        showToast('此瀏覽器不支援語音合成（speechSynthesis），建議使用 Chrome、Edge 或 Safari。', 'error');
-        return;
-      }
+      if (!('speechSynthesis' in window)) return;
+      const allVoices = window.speechSynthesis.getVoices();
+      if (!allVoices.length) return;
+      state.voices = allVoices;
 
-      const available = window.speechSynthesis.getVoices();
-      if (!available || !available.length) return;
-
-      state.voices = available;
-
-      const jpVoices = available.filter(v => v.lang && v.lang.toLowerCase().startsWith('ja'));
-      const cnVoices = available.filter(
-        v => v.lang && (
-          v.lang.toLowerCase().includes('hk') ||
-          v.lang.toLowerCase().includes('yue') ||
-          v.lang.toLowerCase().startsWith('zh')
-        )
+      const jpVoices = allVoices.filter((v) => v.lang.toLowerCase().startsWith('ja'));
+      const cnVoices = allVoices.filter((v) =>
+        ['zh-hk', 'yue', 'zh-tw', 'zh-cn', 'zh'].some((prefix) => v.lang.toLowerCase().startsWith(prefix))
       );
 
-      // 填充日文聲線選單
-      els.jpVoiceSelect.innerHTML = '';
-      if (jpVoices.length) {
-        jpVoices.forEach(v => {
-          const opt = document.createElement('option');
-          opt.value = v.name;
-          opt.textContent = `${v.name} (${v.lang})`;
-          els.jpVoiceSelect.appendChild(opt);
-        });
-        if (!state.jpVoiceName || !jpVoices.some(v => v.name === state.jpVoiceName)) {
-          state.jpVoiceName = jpVoices[0].name;
-        }
-        els.jpVoiceSelect.value = state.jpVoiceName;
-      } else {
-        available.forEach(v => {
-          const opt = document.createElement('option');
-          opt.value = v.name;
-          opt.textContent = `${v.name} (${v.lang})`;
-          els.jpVoiceSelect.appendChild(opt);
-        });
-        state.jpVoiceName = available[0].name;
+      // 填充日文下拉選單
+      els.jpVoiceSelect.innerHTML = '<option value="">自動偵測日文聲線</option>';
+      jpVoices.forEach((v) => {
+        const opt = document.createElement('option');
+        opt.value = v.voiceURI;
+        opt.textContent = `${v.name} (${v.lang})`;
+        els.jpVoiceSelect.appendChild(opt);
+      });
+
+      // 優先揀選高品質日文聲線（例如 Google 日本語 / Kyoko / Nanami / O-Ren）
+      if (!state.selectedJpVoiceURI && jpVoices.length > 0) {
+        const preferredJp = jpVoices.find((v) => /google|nanami|kyoko|natural/i.test(v.name)) || jpVoices[0];
+        state.selectedJpVoiceURI = preferredJp.voiceURI;
+        els.jpVoiceSelect.value = state.selectedJpVoiceURI;
       }
 
-      // 填充中文聲線選單（優先挑粵語 zh-HK / yue）
-      els.cnVoiceSelect.innerHTML = '';
-      const poolCn = cnVoices.length ? cnVoices : available;
-      poolCn.forEach(v => {
+      // 填充中文（優先廣東話 zh-HK）下拉選單
+      els.cnVoiceSelect.innerHTML = '<option value="">自動偵測廣東話／中文聲線</option>';
+      cnVoices.forEach((v) => {
         const opt = document.createElement('option');
-        opt.value = v.name;
+        opt.value = v.voiceURI;
         opt.textContent = `${v.name} (${v.lang})`;
         els.cnVoiceSelect.appendChild(opt);
       });
 
-      const preferredCantonese = poolCn.find(
-        v => (v.lang && (v.lang.toLowerCase().includes('hk') || v.lang.toLowerCase().includes('yue'))) ||
-             v.name.includes('Sin-ji') || v.name.includes('HiuGaai') || v.name.includes('廣東話')
-      );
-      if (!state.cnVoiceName || !poolCn.some(v => v.name === state.cnVoiceName)) {
-        state.cnVoiceName = preferredCantonese ? preferredCantonese.name : poolCn[0].name;
-      }
-      els.cnVoiceSelect.value = state.cnVoiceName;
-    }
-
-    /**
-     * 更新螢幕恆亮（Screen Wake Lock）
-     */
-    async function updateWakeLock() {
-      if (!('wakeLock' in navigator)) return;
-      try {
-        if (state.isPlaying && els.wakeLockToggle.checked && !state.wakeLock) {
-          state.wakeLock = await navigator.wakeLock.request('screen');
-        } else if ((!state.isPlaying || !els.wakeLockToggle.checked) && state.wakeLock) {
-          await state.wakeLock.release();
-          state.wakeLock = null;
-        }
-      } catch (err) {
-        // 部分瀏覽器在背景或限制環境下拒絕 Wake Lock，靜默處理
-        console.debug('Wake Lock 狀態提示:', err);
+      if (!state.selectedCnVoiceURI && cnVoices.length > 0) {
+        const preferredHk =
+          cnVoices.find((v) => v.lang.toLowerCase().includes('hk') || /sinji|hiugaai|wanlung|cantonese/i.test(v.name)) ||
+          cnVoices.find((v) => v.lang.toLowerCase().includes('tw')) ||
+          cnVoices[0];
+        state.selectedCnVoiceURI = preferredHk.voiceURI;
+        els.cnVoiceSelect.value = state.selectedCnVoiceURI;
       }
     }
 
     /**
-     * 更新播放器顯示與狀態指示器
+     * 封裝單句語音朗讀為 Promise，並支援中斷 token
      */
-    function renderCurrentWord(stepText = '') {
-      els.totalCountDisplay.textContent = state.vocab.length;
-      els.playedCountDisplay.textContent = state.playedSet.size;
-
-      if (!state.vocab.length) {
-        els.currentJp.textContent = '無生字';
-        els.currentReading.textContent = '請先在右方新增生字或還原預設清單';
-        els.currentCn.textContent = '';
-        els.categoryBadge.textContent = '空白字庫';
-        return;
-      }
-
-      if (state.currentIndex < 0 || state.currentIndex >= state.vocab.length) {
-        state.currentIndex = 0;
-      }
-
-      const item = state.vocab[state.currentIndex];
-      els.currentJp.textContent = item.jp;
-      els.currentReading.textContent = `第 ${state.currentIndex + 1} / ${state.vocab.length} 個生字`;
-      els.currentCn.textContent = item.cn;
-      els.categoryBadge.textContent = item.category || '未分類';
-
-      if (stepText) {
-        els.stepHint.textContent = stepText;
-      } else if (!state.isPlaying) {
-        els.stepHint.textContent = '按「開始播放」即可自動循環朗讀';
-      }
-
-      if (state.isPlaying) {
-        els.statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
-        els.statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
-        els.statusText.textContent = state.mode === 'shuffle' ? '隨機播放中' : '順序播放中';
-        els.currentCardBox.classList.add('speaking-pulse', 'border-emerald-500/40');
-        els.playIcon.textContent = '⏹';
-        els.playLabel.textContent = '停止播放';
-      } else {
-        els.statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700';
-        els.statusDot.className = 'w-2 h-2 rounded-full bg-slate-400';
-        els.statusText.textContent = '待命準備';
-        els.currentCardBox.classList.remove('speaking-pulse', 'border-emerald-500/40');
-        els.playIcon.textContent = '▶';
-        els.playLabel.textContent = '開始播放';
-      }
-
-      // 更新模式按鈕外觀
-      if (state.mode === 'shuffle') {
-        els.btnModeShuffle.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition';
-        els.btnModeSeq.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition';
-      } else {
-        els.btnModeSeq.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition';
-        els.btnModeShuffle.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition';
-      }
-
-      highlightActiveInList();
-    }
-
-    /**
-     * 高亮生字清單中目前播放的項目
-     */
-    function highlightActiveInList() {
-      const rows = els.vocabListContainer.querySelectorAll('[data-vocab-index]');
-      rows.forEach(row => {
-        const idx = Number(row.getAttribute('data-vocab-index'));
-        if (idx === state.currentIndex) {
-          row.classList.add('border-emerald-500/60', 'bg-emerald-950/25');
-          row.classList.remove('border-slate-800', 'bg-slate-950/60');
-        } else {
-          row.classList.remove('border-emerald-500/60', 'bg-emerald-950/25');
-          row.classList.add('border-slate-800', 'bg-slate-950/60');
-        }
-      });
-    }
-
-    /**
-     * 渲染右側生字清單（支援搜尋過濾）
-     */
-    function renderVocabList() {
-      const q = state.searchQuery.trim().toLowerCase();
-      els.vocabListContainer.innerHTML = '';
-
-      const filtered = state.vocab
-        .map((item, idx) => ({ item, idx }))
-        .filter(({ item }) => {
-          if (!q) return true;
-          return (
-            item.jp.toLowerCase().includes(q) ||
-            item.cn.toLowerCase().includes(q) ||
-            (item.category && item.category.toLowerCase().includes(q))
-          );
-        });
-
-      if (!filtered.length) {
-        const emptyEl = document.createElement('div');
-        emptyEl.className = 'text-center py-8 text-xs text-slate-500';
-        emptyEl.textContent = '找不到符合的生字';
-        els.vocabListContainer.appendChild(emptyEl);
-        return;
-      }
-
-      filtered.forEach(({ item, idx }) => {
-        const card = document.createElement('div');
-        card.setAttribute('data-vocab-index', String(idx));
-        card.className = 'rounded-2xl border border-slate-800 bg-slate-950/60 p-3 flex items-center justify-between gap-2 transition';
-
-        const leftInfo = document.createElement('button');
-        leftInfo.type = 'button';
-        leftInfo.className = 'flex-1 text-left min-w-0';
-        leftInfo.addEventListener('click', () => {
-          state.currentIndex = idx;
-          renderCurrentWord();
-          if (state.isPlaying) {
-            restartLoopFromCurrent();
-          } else {
-            playSingleWordSequence(idx, ++state.sessionToken, false);
-          }
-        });
-
-        const jpLine = document.createElement('div');
-        jpLine.className = 'jp-text text-sm font-bold text-white truncate';
-        jpLine.textContent = item.jp;
-
-        const subLine = document.createElement('div');
-        subLine.className = 'text-xs text-slate-400 truncate mt-0.5';
-        subLine.textContent = `${item.cn} ・ ${item.category || '未分類'}`;
-
-        leftInfo.appendChild(jpLine);
-        leftInfo.appendChild(subLine);
-
-        const actions = document.createElement('div');
-        actions.className = 'flex items-center gap-1.5 shrink-0';
-
-        const btnEdit = document.createElement('button');
-        btnEdit.type = 'button';
-        btnEdit.className = 'px-2.5 py-1.5 rounded-xl text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 transition';
-        btnEdit.textContent = '編輯';
-        btnEdit.addEventListener('click', (e) => {
-          e.stopPropagation();
-          startEditVocab(idx);
-        });
-
-        const btnDelete = document.createElement('button');
-        btnDelete.type = 'button';
-        btnDelete.className = 'px-2.5 py-1.5 rounded-xl text-xs bg-slate-800 hover:bg-rose-950 text-slate-400 hover:text-rose-300 transition';
-        btnDelete.textContent = '刪除';
-        btnDelete.addEventListener('click', (e) => {
-          e.stopPropagation();
-          deleteVocab(idx);
-        });
-
-        actions.appendChild(btnEdit);
-        actions.appendChild(btnDelete);
-
-        card.appendChild(leftInfo);
-        card.appendChild(actions);
-        els.vocabListContainer.appendChild(card);
-      });
-
-      highlightActiveInList();
-    }
-
-    /**
-     * 延遲工具（可被 sessionToken 中斷）
-     */
-    function sleepInterruptible(ms, token) {
+    function speakText(text, lang, voiceURI, rate, token) {
       return new Promise((resolve) => {
-        const timer = setTimeout(() => resolve(true), ms);
-        const checkInterval = setInterval(() => {
-          if (token !== state.sessionToken) {
-            clearTimeout(timer);
-            clearInterval(checkInterval);
-            resolve(false);
-          }
-        }, 80);
-      });
-    }
-
-    /**
-     * 朗讀單句文字並等待完成
-     */
-    function speakOnce(text, lang, voiceName, rate, token) {
-      return new Promise((resolve) => {
-        if (!('speechSynthesis' in window) || token !== state.sessionToken) {
+        if (token !== state.sessionToken) {
+          resolve(false);
+          return;
+        }
+        if (!('speechSynthesis' in window)) {
+          showToast('此瀏覽器不支援語音合成功能，請使用 Chrome / Safari / Edge。', 'error');
           resolve(false);
           return;
         }
 
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = lang;
-        utter.rate = rate;
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = lang;
+        utterance.rate = rate;
 
-        if (voiceName) {
-          const matched = state.voices.find(v => v.name === voiceName);
-          if (matched) utter.voice = matched;
+        if (voiceURI) {
+          const matched = state.voices.find((v) => v.voiceURI === voiceURI);
+          if (matched) utterance.voice = matched;
         }
 
         let settled = false;
@@ -905,100 +892,122 @@
           }
         };
 
-        utter.onend = () => finish(true);
-        utter.onerror = () => finish(true);
+        // 安全逾時保護（防止部分手機瀏覽器 onend 未觸發導致卡死）
+        const maxWait = Math.max(4500, text.length * 450 + 2500);
+        const safetyTimer = setTimeout(() => {
+          finish(token === state.sessionToken);
+        }, maxWait);
 
-        // 安全防卡死計時器（依字數估算最長等待時間）
-        const safetyMs = Math.max(4000, text.length * 700);
-        const guard = setTimeout(() => finish(true), safetyMs);
+        utterance.onend = () => {
+          clearTimeout(safetyTimer);
+          finish(token === state.sessionToken);
+        };
 
-        try {
-          window.speechSynthesis.speak(utter);
-        } catch (err) {
-          clearTimeout(guard);
-          console.error('朗讀失敗:', err);
+        utterance.onerror = () => {
+          clearTimeout(safetyTimer);
           finish(false);
-        }
+        };
+
+        window.speechSynthesis.speak(utterance);
       });
     }
 
     /**
-     * 執行單個生字序列：日文第 1 次 -> 停頓 -> 日文第 2 次 -> 短停頓 -> 中文解釋
+     * 可中斷的延遲等待
      */
-    async function playSingleWordSequence(index, token, autoContinueLoop = true) {
-      if (!state.vocab.length || token !== state.sessionToken) return;
-      const safeIdx = ((index % state.vocab.length) + state.vocab.length) % state.vocab.length;
-      state.currentIndex = safeIdx;
-      const item = state.vocab[safeIdx];
+    function waitMs(ms, token) {
+      return new Promise((resolve) => {
+        const start = Date.now();
+        const timer = setInterval(() => {
+          if (token !== state.sessionToken) {
+            clearInterval(timer);
+            resolve(false);
+            return;
+          }
+          if (Date.now() - start >= ms) {
+            clearInterval(timer);
+            resolve(true);
+          }
+        }, 60);
+      });
+    }
 
-      state.playedSet.add(safeIdx);
-      renderCurrentWord('第 1 次朗讀・日文');
+    /**
+     * 根據模式（不重複隨機 或 順序）揀選下一個生字索引
+     */
+    function pickNextIndex() {
+      const total = state.vocab.length;
+      if (total <= 1) return 0;
+
+      if (state.mode === 'sequence') {
+        return (state.currentIndex + 1) % total;
+      }
+
+      // 不重複隨機（Shuffle Bag）：聽完一輪所有生字先重新洗牌
+      if (state.playedSet.size >= total) {
+        state.playedSet.clear();
+      }
+      const candidates = [];
+      for (let i = 0; i < total; i++) {
+        if (!state.playedSet.has(i) && i !== state.currentIndex) {
+          candidates.push(i);
+        }
+      }
+      if (candidates.length === 0) {
+        for (let i = 0; i < total; i++) {
+          if (i !== state.currentIndex) candidates.push(i);
+        }
+      }
+      const randPos = Math.floor(Math.random() * candidates.length);
+      return candidates[randPos];
+    }
+
+    /**
+     * 單個生字完整朗讀流程：日文第1次 -> 停頓 -> 日文第2次 -> 思考停頓 -> 中文解釋 -> 間隔 -> 下一字
+     */
+    async function playSingleWordSequence(index, token, autoAdvance = true) {
+      if (!state.vocab.length) return;
+      state.currentIndex = index;
+      state.playedSet.add(index);
+      const item = state.vocab[index];
+
+      renderCurrentWord('🔊 朗讀日文（第 1 次）...');
+      highlightRow(index);
 
       // 1. 日文第 1 次
-      const ok1 = await speakOnce(item.jp, 'ja-JP', state.jpVoiceName, state.rate, token);
+      const ok1 = await speakText(item.jp, 'ja-JP', state.selectedJpVoiceURI, state.rate, token);
       if (!ok1 || token !== state.sessionToken) return;
 
-      const gap1 = await sleepInterruptible(450, token);
-      if (!gap1 || token !== state.sessionToken) return;
+      // 短停頓 0.45 秒
+      if (!(await waitMs(450, token))) return;
 
-      // 2. 日文第 2 次
-      renderCurrentWord('第 2 次朗讀・日文');
-      const ok2 = await speakOnce(item.jp, 'ja-JP', state.jpVoiceName, state.rate, token);
+      // 2. 日文第 2 次（強化聽覺印象）
+      renderCurrentWord('🔊 朗讀日文（第 2 次）...');
+      const ok2 = await speakText(item.jp, 'ja-JP', state.selectedJpVoiceURI, state.rate, token);
       if (!ok2 || token !== state.sessionToken) return;
 
-      const gap2 = await sleepInterruptible(500, token);
-      if (!gap2 || token !== state.sessionToken) return;
+      // 留空 0.8 秒讓跑者喺腦海回想意思
+      renderCurrentWord('🧠 回想一下中文意思...');
+      if (!(await waitMs(800, token))) return;
 
-      // 3. 中文解釋
-      renderCurrentWord('廣東話 / 中文解釋');
-      const ok3 = await speakOnce(item.cn, 'zh-HK', state.cnVoiceName, Math.min(1.15, state.rate + 0.05), token);
+      // 3. 廣東話／中文解釋
+      renderCurrentWord('💬 核對中文解釋...');
+      const ok3 = await speakText(item.cn, 'zh-HK', state.selectedCnVoiceURI, 1.0, token);
       if (!ok3 || token !== state.sessionToken) return;
 
-      if (!autoContinueLoop || !state.isPlaying) {
+      if (!autoAdvance) {
         renderCurrentWord('單字試聽完成');
         return;
       }
 
-      // 4. 生字之間間隔（讓跑手回想與消化）
-      renderCurrentWord(`休息 ${state.pauseSeconds.toFixed(1)} 秒後進入下一個生字`);
-      const waitOk = await sleepInterruptible(state.pauseSeconds * 1000, token);
-      if (!waitOk || !state.isPlaying || token !== state.sessionToken) return;
+      // 4. 生字之間間隔
+      renderCurrentWord(`⏳ 間隔 ${state.pauseSeconds.toFixed(1)} 秒後下一字...`);
+      if (!(await waitMs(state.pauseSeconds * 1000, token))) return;
 
-      const nextIdx = pickNextIndex();
-      await playSingleWordSequence(nextIdx, token, true);
-    }
-
-    /**
-     * 依目前播放模式選擇下一個索引
-     */
-    function pickNextIndex() {
-      if (state.vocab.length <= 1) return 0;
-
-      if (state.mode === 'sequential') {
-        return (state.currentIndex + 1) % state.vocab.length;
+      if (state.isPlaying && token === state.sessionToken) {
+        const nextIdx = pickNextIndex();
+        await playSingleWordSequence(nextIdx, token, true);
       }
-
-      // 隨機模式：若所有字都播過一輪，重置已播集合方便持續循環
-      if (state.playedSet.size >= state.vocab.length) {
-        state.playedSet.clear();
-      }
-
-      const candidates = [];
-      for (let i = 0; i < state.vocab.length; i++) {
-        if (i !== state.currentIndex && !state.playedSet.has(i)) {
-          candidates.push(i);
-        }
-      }
-
-      if (candidates.length > 0) {
-        return candidates[Math.floor(Math.random() * candidates.length)];
-      }
-
-      let rnd = Math.floor(Math.random() * state.vocab.length);
-      if (rnd === state.currentIndex) {
-        rnd = (state.currentIndex + 1) % state.vocab.length;
-      }
-      return rnd;
     }
 
     /**
@@ -1018,6 +1027,10 @@
       state.isPaused = false;
       const token = ++state.sessionToken;
       window.speechSynthesis.cancel();
+
+      // 同步在使用者點擊事件內啟動靜音音訊保活與 MediaSession
+      await activateBackgroundAudioKeepAlive();
+      startSpeechWatchdog();
       await updateWakeLock();
       renderCurrentWord('準備開始朗讀...');
 
@@ -1035,6 +1048,8 @@
       state.isPlaying = false;
       state.isPaused = false;
       state.sessionToken++;
+      stopSpeechWatchdog();
+      deactivateBackgroundAudioKeepAlive();
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
       }
@@ -1045,122 +1060,254 @@
     /**
      * 重新由目前索引啟動循環
      */
-    function restartLoopFromCurrent() {
-      if (!state.isPlaying) return;
+    async function restartLoopFromCurrent() {
       const token = ++state.sessionToken;
       window.speechSynthesis.cancel();
-      playSingleWordSequence(state.currentIndex, token, true);
+      await playSingleWordSequence(state.currentIndex, token, true);
     }
 
     /**
-     * 新增或更新生字
+     * 更新主播放卡片介面
      */
-    function handleVocabFormSubmit(e) {
-      e.preventDefault();
-      const jp = els.inputJp.value.trim();
-      const cn = els.inputCn.value.trim();
-      const category = els.inputCategory.value.trim() || '自訂生字';
-      const editIdx = Number(els.editIndex.value);
+    function renderCurrentWord(stepText = '') {
+      els.totalCountDisplay.textContent = state.vocab.length;
+      els.playedCountDisplay.textContent = state.playedSet.size;
 
-      if (!jp || !cn) {
-        showToast('請同時填寫日文與中文解釋。', 'warn');
+      if (!state.vocab.length) {
+        els.currentJp.textContent = '（暫無生字）';
+        els.currentReading.textContent = '0 / 0';
+        els.currentCn.textContent = '請在下方新增或匯入生字';
+        els.categoryBadge.textContent = '無分類';
         return;
       }
 
-      if (editIdx >= 0 && editIdx < state.vocab.length) {
-        state.vocab[editIdx] = { jp, cn, category };
-        saveVocab();
-        renderVocabList();
-        renderCurrentWord();
-        resetFormToAdd();
-        showToast(`已更新生字：「${jp}」`, 'success');
-      } else {
-        state.vocab.push({ jp, cn, category });
-        saveVocab();
-        renderVocabList();
-        renderCurrentWord();
-        els.inputJp.value = '';
-        els.inputCn.value = '';
-        els.inputJp.focus();
-        showToast(`已新增生字：「${jp}」`, 'success');
-      }
-    }
-
-    /**
-     * 進入編輯模式
-     */
-    function startEditVocab(index) {
-      const item = state.vocab[index];
-      if (!item) return;
-      els.editIndex.value = String(index);
-      els.inputJp.value = item.jp;
-      els.inputCn.value = item.cn;
-      els.inputCategory.value = item.category || '';
-      els.formTitle.textContent = `編輯生字 #${index + 1}`;
-      els.btnSubmitVocab.textContent = '儲存修改';
-      els.btnCancelEdit.classList.remove('hidden');
-      els.inputJp.focus();
-    }
-
-    /**
-     * 重設表單為新增模式
-     */
-    function resetFormToAdd() {
-      els.editIndex.value = '-1';
-      els.inputJp.value = '';
-      els.inputCn.value = '';
-      els.inputCategory.value = '';
-      els.formTitle.textContent = '新增生字到清單';
-      els.btnSubmitVocab.textContent = '+ 加入生字庫';
-      els.btnCancelEdit.classList.add('hidden');
-    }
-
-    /**
-     * 刪除生字
-     */
-    function deleteVocab(index) {
-      if (index < 0 || index >= state.vocab.length) return;
-      const removed = state.vocab[index];
-      state.vocab.splice(index, 1);
-
       if (state.currentIndex >= state.vocab.length) {
-        state.currentIndex = Math.max(0, state.vocab.length - 1);
+        state.currentIndex = 0;
       }
 
-      state.playedSet.clear();
-      saveVocab();
-      renderVocabList();
-      renderCurrentWord();
-      resetFormToAdd();
-      showToast(`已刪除：「${removed.jp}」`, 'info');
+      const item = state.vocab[state.currentIndex];
+      els.currentJp.textContent = item.jp;
+      els.currentReading.textContent = `第 ${state.currentIndex + 1} / ${state.vocab.length} 個生字`;
+      els.currentCn.textContent = item.cn;
+      els.categoryBadge.textContent = item.category || '未分類';
+      updateMediaSessionMetadata();
+
+      if (stepText) {
+        els.stepHint.textContent = stepText;
+      } else if (!state.isPlaying) {
+        els.stepHint.textContent = '按「開始播放」即可自動循環朗讀';
+      }
+
+      // 更新播放按鈕外觀與狀態徽章
+      if (state.isPlaying) {
+        els.playIcon.textContent = '⏹';
+        els.playLabel.textContent = '停止播放';
+        els.btnPlayToggle.className = 'col-span-2 py-4 px-4 rounded-2xl bg-rose-500 hover:bg-rose-400 active:scale-[0.98] text-white font-extrabold text-base sm:text-lg shadow-lg shadow-rose-500/20 transition flex items-center justify-center gap-2';
+        els.statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        els.statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
+        els.statusText.textContent = state.mode === 'shuffle' ? '隨機播放中' : '順序播放中';
+        els.currentCardBox.classList.add('border-emerald-500/40');
+      } else {
+        els.playIcon.textContent = '▶';
+        els.playLabel.textContent = '開始播放';
+        els.btnPlayToggle.className = 'col-span-2 py-4 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 font-extrabold text-base sm:text-lg shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2';
+        els.statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700';
+        els.statusDot.className = 'w-2 h-2 rounded-full bg-slate-500';
+        els.statusText.textContent = '待機中';
+        els.currentCardBox.classList.remove('border-emerald-500/40');
+      }
     }
 
     /**
-     * 匯出 CSV
+     * 渲染生字清單列表
+     */
+    function renderVocabList() {
+      const q = state.searchQuery.trim().toLowerCase();
+      els.vocabListContainer.innerHTML = '';
+
+      const filtered = state.vocab
+        .map((item, idx) => ({ ...item, originalIndex: idx }))
+        .filter((item) => {
+          if (!q) return true;
+          return (
+            item.jp.toLowerCase().includes(q) ||
+            item.cn.toLowerCase().includes(q) ||
+            (item.category && item.category.toLowerCase().includes(q))
+          );
+        });
+
+      if (filtered.length === 0) {
+        els.vocabListContainer.innerHTML = `
+          <div class="p-8 text-center text-sm text-slate-400">
+            找不到符合「${escapeHtml(state.searchQuery)}」的生字。
+          </div>
+        `;
+        return;
+      }
+
+      filtered.forEach((item) => {
+        const idx = item.originalIndex;
+        const isCurrent = idx === state.currentIndex;
+        const row = document.createElement('div');
+        row.dataset.index = idx;
+        row.className = `vocab-row p-3.5 sm:px-5 flex items-center justify-between gap-3 transition ${
+          isCurrent ? 'bg-emerald-500/10' : 'hover:bg-slate-900/80'
+        }`;
+
+        row.innerHTML = `
+          <button type="button" class="btn-preview-word flex-1 text-left flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 group">
+            <div class="flex items-center gap-2.5">
+              <span class="text-xs font-mono text-slate-500 w-6">${String(idx + 1).padStart(2, '0')}</span>
+              <span class="font-jp text-base sm:text-lg font-bold text-white group-hover:text-emerald-300 transition">
+                ${escapeHtml(item.jp)}
+              </span>
+            </div>
+            <div class="flex items-center gap-2 pl-8 sm:pl-0">
+              <span class="text-xs sm:text-sm text-emerald-300/90 font-medium">${escapeHtml(item.cn)}</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-md bg-slate-800 text-slate-400 border border-slate-700/80">
+                ${escapeHtml(item.category || '未分類')}
+              </span>
+            </div>
+          </button>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              class="btn-listen-one p-2 rounded-xl bg-slate-800 hover:bg-emerald-500/20 text-slate-300 hover:text-emerald-300 text-xs transition"
+              title="試聽此生字"
+            >
+              🔊
+            </button>
+            <button
+              type="button"
+              class="btn-edit-one p-2 rounded-xl bg-slate-800 hover:bg-indigo-500/20 text-slate-300 hover:text-indigo-300 text-xs transition"
+              title="編輯"
+            >
+              ✏️
+            </button>
+            <button
+              type="button"
+              class="btn-delete-one p-2 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 text-xs transition"
+              title="刪除"
+            >
+              🗑️
+            </button>
+          </div>
+        `;
+
+        // 點擊文字或喇叭試聽該單字
+        const triggerListen = async () => {
+          if (state.isPlaying) {
+            await stopPlayback();
+          }
+          const token = ++state.sessionToken;
+          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+          await playSingleWordSequence(idx, token, false);
+        };
+
+        row.querySelector('.btn-preview-word').addEventListener('click', triggerListen);
+        row.querySelector('.btn-listen-one').addEventListener('click', triggerListen);
+
+        // 點擊編輯
+        row.querySelector('.btn-edit-one').addEventListener('click', () => {
+          els.editIndex.value = idx;
+          els.inputJp.value = item.jp;
+          els.inputCn.value = item.cn;
+          els.inputCategory.value = item.category || '自訂生字';
+          els.formTitle.textContent = `✏️ 正在編輯第 ${idx + 1} 個生字`;
+          els.btnSubmitVocab.textContent = '儲存修改';
+          els.btnCancelEdit.classList.remove('hidden');
+          els.inputJp.focus();
+          els.vocabForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+
+        // 點擊刪除
+        row.querySelector('.btn-delete-one').addEventListener('click', () => {
+          if (state.vocab.length <= 1) {
+            showToast('生字庫最少需要保留 1 個生字。', 'warn');
+            return;
+          }
+          const removed = state.vocab.splice(idx, 1)[0];
+          state.playedSet.clear();
+          if (state.currentIndex >= state.vocab.length) {
+            state.currentIndex = 0;
+          }
+          saveVocab();
+          renderVocabList();
+          renderCurrentWord();
+          showToast(`已刪除「${removed.jp}」`);
+        });
+
+        els.vocabListContainer.appendChild(row);
+      });
+    }
+
+    function highlightRow(activeIndex) {
+      const rows = els.vocabListContainer.querySelectorAll('.vocab-row');
+      rows.forEach((row) => {
+        const rIdx = Number(row.dataset.index);
+        if (rIdx === activeIndex) {
+          row.classList.add('bg-emerald-500/10');
+          row.classList.remove('hover:bg-slate-900/80');
+        } else {
+          row.classList.remove('bg-emerald-500/10');
+          row.classList.add('hover:bg-slate-900/80');
+        }
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /**
+     * Screen Wake Lock API：防止跑步時手機自動休眠鎖屏中斷語音
+     */
+    async function updateWakeLock() {
+      if (!('wakeLock' in navigator)) return;
+      try {
+        if (state.isPlaying && els.wakeLockToggle.checked) {
+          if (!state.wakeLock) {
+            state.wakeLock = await navigator.wakeLock.request('screen');
+            state.wakeLock.addEventListener('release', () => {
+              state.wakeLock = null;
+            });
+          }
+        } else if (state.wakeLock) {
+          await state.wakeLock.release();
+          state.wakeLock = null;
+        }
+      } catch (err) {
+        console.debug('WakeLock 狀態提示:', err);
+      }
+    }
+
+    /**
+     * 匯出 CSV / JSON
      */
     function exportCsv() {
       const lines = ['日文,中文解釋,分類'];
-      state.vocab.forEach(item => {
-        const esc = (val) => `"${String(val || '').replace(/"/g, '""')}"`;
-        lines.push(`${esc(item.jp)},${esc(item.cn)},${esc(item.category)}`);
+      state.vocab.forEach((item) => {
+        const jp = `"${String(item.jp).replace(/"/g, '""')}"`;
+        const cn = `"${String(item.cn).replace(/"/g, '""')}"`;
+        const cat = `"${String(item.category || '未分類').replace(/"/g, '""')}"`;
+        lines.push(`${jp},${cn},${cat}`);
       });
       const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      triggerDownload(blob, 'jp_vocab_list.csv');
-      showToast('已匯出 CSV 檔案（附 UTF-8 BOM，方便 Excel 開啟）。', 'success');
+      triggerDownload(blob, 'japanese_vocab_list.csv');
+      showToast('已匯出 CSV 生字清單！');
     }
 
-    /**
-     * 匯出 JSON
-     */
     function exportJson() {
-      const blob = new Blob([JSON.stringify(state.vocab, null, 2)], { type: 'application/json;charset=utf-8;' });
-      triggerDownload(blob, 'jp_vocab_list.json');
-      showToast('已匯出 JSON 檔案。', 'success');
+      const blob = new Blob([JSON.stringify(state.vocab, null, 2)], { type: 'application/json' });
+      triggerDownload(blob, 'japanese_vocab_list.json');
+      showToast('已匯出 JSON 生字清單！');
     }
 
-    /**
-     * 觸發檔案下載
-     */
     function triggerDownload(blob, filename) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -1169,100 +1316,161 @@
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
     }
 
     /**
      * 匯入 CSV / TXT / JSON 檔案
      */
-    function handleImportFile(e) {
-      const file = e.target.files && e.target.files[0];
+    function handleImportFile(event) {
+      const file = event.target.files[0];
       if (!file) return;
 
       const reader = new FileReader();
-      reader.onload = (ev) => {
+      reader.onload = (e) => {
         try {
-          const text = String(ev.target.result || '').replace(/^\uFEFF/, '').trim();
-          if (!text) {
-            showToast('檔案內容為空。', 'warn');
-            return;
-          }
+          const content = String(e.target.result || '').trim();
+          let importedItems = [];
 
-          let imported = [];
-          if (file.name.toLowerCase().endsWith('.json') || text.startsWith('[')) {
-            const data = JSON.parse(text);
-            if (!Array.isArray(data)) throw new Error('JSON 必須為陣列');
-            imported = data
-              .filter(row => row && (row.jp || row.japanese) && (row.cn || row.meaning || row.chinese))
-              .map(row => ({
-                jp: String(row.jp || row.japanese).trim(),
-                cn: String(row.cn || row.meaning || row.chinese).trim(),
-                category: String(row.category || '匯入生字').trim(),
-              }));
+          if (file.name.toLowerCase().endsWith('.json')) {
+            const parsed = JSON.parse(content);
+            if (Array.isArray(parsed)) {
+              importedItems = parsed
+                .filter((x) => x && x.jp && x.cn)
+                .map((x) => ({
+                  jp: String(x.jp).trim(),
+                  cn: String(x.cn).trim(),
+                  category: x.category ? String(x.category).trim() : '匯入生字',
+                }));
+            }
           } else {
-            const rows = text.split(/\r?\n/).map(r => r.trim()).filter(Boolean);
-            rows.forEach((row, idx) => {
-              // 跳過明顯的表頭列
-              if (idx === 0 && /^日文[,，]/i.test(row)) return;
-              const parts = row.split(/[,，]/);
-              if (parts.length >= 2) {
-                const jp = parts[0].replace(/^"|"$/g, '').trim();
-                const cn = parts[1].replace(/^"|"$/g, '').trim();
-                const category = (parts[2] || '匯入生字').replace(/^"|"$/g, '').trim();
-                if (jp && cn) {
-                  imported.push({ jp, cn, category });
-                }
+            // 解析 CSV 或純文字（格式：日文,解釋 或 日文,解釋,分類）
+            const rows = content.split(/\r?\n/);
+            rows.forEach((line, idx) => {
+              const trimmed = line.trim();
+              if (!trimmed) return;
+              // 略過標題列
+              if (idx === 0 && (trimmed.startsWith('日文') || trimmed.toLowerCase().startsWith('jp'))) return;
+
+              const parts = trimmed.split(',').map((s) => s.replace(/^"|"$/g, '').trim());
+              if (parts.length >= 2 && parts[0] && parts[1]) {
+                importedItems.push({
+                  jp: parts[0],
+                  cn: parts[1],
+                  category: parts[2] || '匯入生字',
+                });
               }
             });
           }
 
-          if (!imported.length) {
-            showToast('未能從檔案中解析出有效生字，請確認格式為「日文,中文解釋」。', 'warn');
+          if (importedItems.length === 0) {
+            showToast('檔案內搵唔到有效生字，請確認格式為「日文,中文解釋」。', 'error');
             return;
           }
 
-          state.vocab = [...state.vocab, ...imported];
+          state.vocab = importedItems;
+          state.currentIndex = 0;
           state.playedSet.clear();
           saveVocab();
           renderVocabList();
           renderCurrentWord();
-          showToast(`成功匯入 ${imported.length} 個生字！`, 'success');
+          showToast(`成功匯入 ${importedItems.length} 個生字！`);
         } catch (err) {
-          console.error('匯入失敗:', err);
-          showToast('匯入檔案時發生錯誤，請檢查檔案格式。', 'error');
+          console.error('匯入解析失敗:', err);
+          showToast('匯入檔案格式有誤，請檢查檔案內容。', 'error');
         } finally {
-          e.target.value = '';
+          event.target.value = '';
         }
       };
       reader.readAsText(file, 'utf-8');
     }
 
     /**
-     * 嘗試錄製分頁音訊（桌面瀏覽器支援 getDisplayMedia 擷取分頁音訊）
+     * 一鍵產生離線節奏訓練 WAV 音檔（供手機原生音樂 App 100% 離線鎖屏播放）
      */
-    async function toggleTabAudioRecording() {
-      if (state.isRecording) {
-        try {
-          if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
-            state.mediaRecorder.stop();
-          }
-          if (state.mediaRecorder && state.mediaRecorder.stream) {
-            state.mediaRecorder.stream.getTracks().forEach(t => t.stop());
-          }
-        } catch (err) {
-          console.error('停止錄音失敗:', err);
-        }
-        state.isRecording = false;
-        els.btnRecordToggle.textContent = '⏺ 錄製分頁音訊';
-        return;
-      }
-
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia || typeof MediaRecorder === 'undefined') {
-        showToast('此裝置或瀏覽器不支援分頁音訊錄製，可直接播放或匯出 CSV。', 'warn');
+    function exportOfflinePracticeWav() {
+      if (!state.vocab.length) {
+        showToast('生字庫目前為空，無法匯出離線音檔。', 'warn');
         return;
       }
 
       try {
+        const sampleRate = 16000;
+        const unitSec = Math.max(4.5, 3.2 + state.pauseSeconds);
+        const totalSec = Math.min(state.vocab.length * unitSec, 600);
+        const totalSamples = Math.floor(sampleRate * totalSec);
+        const buffer = new ArrayBuffer(44 + totalSamples * 2);
+        const view = new DataView(buffer);
+
+        const writeStr = (offset, str) => {
+          for (let i = 0; i < str.length; i++) {
+            view.setUint8(offset + i, str.charCodeAt(i));
+          }
+        };
+
+        writeStr(0, 'RIFF');
+        view.setUint32(4, 36 + totalSamples * 2, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, 'data');
+        view.setUint32(40, totalSamples * 2, true);
+
+        const addTone = (startSec, durSec, freq, amp = 0.25) => {
+          const startIdx = Math.floor(startSec * sampleRate);
+          const endIdx = Math.min(totalSamples, Math.floor((startSec + durSec) * sampleRate));
+          for (let i = startIdx; i < endIdx; i++) {
+            const t = (i - startIdx) / sampleRate;
+            const env = Math.min(1, t * 40) * Math.min(1, (durSec - t) * 40);
+            const val = Math.sin(2 * Math.PI * freq * t) * amp * env * 32767;
+            const existing = view.getInt16(44 + i * 2, true);
+            const mixed = Math.max(-32767, Math.min(32767, existing + val));
+            view.setInt16(44 + i * 2, mixed, true);
+          }
+        };
+
+        state.vocab.forEach((_, idx) => {
+          const base = idx * unitSec;
+          if (base + 3.0 > totalSec) return;
+          // 第 1 下高音：日文第 1 次提示
+          addTone(base + 0.1, 0.12, 880, 0.22);
+          // 第 2 下高音：日文第 2 次提示
+          addTone(base + 1.2, 0.12, 880, 0.22);
+          // 第 3 下中音：中文解釋提示
+          addTone(base + 2.4, 0.16, 587.33, 0.24);
+        });
+
+        const wavBlob = new Blob([buffer], { type: 'audio/wav' });
+        triggerDownload(wavBlob, `jp_running_rhythm_${state.vocab.length}words.wav`);
+        showToast('已匯出離線節奏 WAV 音檔！若需完整真人發音 MP3，可用桌面版按「錄製分頁音訊」直接錄製下載。', 'success');
+      } catch (err) {
+        console.error('匯出離線 WAV 失敗:', err);
+        showToast('匯出離線音檔時發生錯誤。', 'error');
+      }
+    }
+
+    /**
+     * 嘗試錄製分頁音訊（桌面瀏覽器支援 getDisplayMedia 擷取分頁音訊）
+     */
+    async function toggleAudioRecording() {
+      if (state.isRecording && state.mediaRecorder) {
+        state.mediaRecorder.stop();
+        return;
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+        showToast('手機瀏覽器暫不支援直接錄製分頁音訊，請使用桌面版 Chrome/Edge 錄製後傳入手機，或直接用手機開啟本網頁邊跑邊聽。', 'warn');
+        return;
+      }
+
+      try {
+        showToast('請在跳出的視窗選擇「目前分頁」，並勾選「分享分頁音訊」以錄製語音檔！', 'info');
         const stream = await navigator.mediaDevices.getDisplayMedia({
           video: true,
           audio: true,
@@ -1270,52 +1478,58 @@
 
         const audioTracks = stream.getAudioTracks();
         if (!audioTracks.length) {
-          stream.getTracks().forEach(t => t.stop());
-          showToast('未偵測到分頁音訊軌道，請於分享視窗勾選「分享分頁音訊」。', 'warn');
+          stream.getTracks().forEach((t) => t.stop());
+          showToast('未偵測到音訊軌，請記得勾選「分享分頁音訊」。', 'error');
           return;
         }
 
-        // 釋放不需要的視訊軌道，只保留音訊
-        stream.getVideoTracks().forEach(t => t.stop());
         const audioOnlyStream = new MediaStream(audioTracks);
-
         state.recordedChunks = [];
         const recorder = new MediaRecorder(audioOnlyStream);
         state.mediaRecorder = recorder;
 
-        recorder.ondataavailable = (ev) => {
-          if (ev.data && ev.data.size > 0) {
-            state.recordedChunks.push(ev.data);
+        recorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) {
+            state.recordedChunks.push(e.data);
           }
         };
 
         recorder.onstop = () => {
-          const blob = new Blob(state.recordedChunks, { type: recorder.mimeType || 'audio/webm' });
-          const url = URL.createObjectURL(blob);
-          els.downloadAudioLink.href = url;
-          els.downloadAudioLink.download = `jp_vocab_running_${Date.now()}.webm`;
-          els.downloadAudioLink.classList.remove('hidden');
-          showToast('錄音已完成，可按「下載錄音檔」儲存。', 'success');
+          state.isRecording = false;
+          els.btnRecordToggle.textContent = '⏺ 錄製分頁音訊';
+          els.btnRecordToggle.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition';
+          stream.getTracks().forEach((t) => t.stop());
+
+          if (state.recordedChunks.length > 0) {
+            const blob = new Blob(state.recordedChunks, { type: 'audio/webm' });
+            const url = URL.createObjectURL(blob);
+            els.downloadAudioLink.href = url;
+            els.downloadAudioLink.download = 'jp_running_vocab_audio.webm';
+            els.downloadAudioLink.classList.remove('hidden');
+            showToast('錄音完成！請按旁邊「⬇ 下載錄音檔」儲存。');
+          }
         };
 
         recorder.start();
         state.isRecording = true;
         els.downloadAudioLink.classList.add('hidden');
-        els.btnRecordToggle.textContent = '⏹ 停止錄音';
-        showToast('已開始錄製分頁音訊，請按「開始播放」朗讀生字。', 'info');
+        els.btnRecordToggle.textContent = '⏹ 停止錄製';
+        els.btnRecordToggle.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-rose-500 text-white animate-pulse transition';
+
+        if (!state.isPlaying) {
+          startPlayback();
+        }
       } catch (err) {
-        console.warn('取消或無法開始分頁錄音:', err);
-        showToast('未啟動分頁錄音（可能已取消授權或裝置不支援）。', 'warn');
+        console.debug('取消或無法錄製:', err);
+        showToast('已取消錄製分頁音訊。', 'warn');
       }
     }
 
     /**
-     * 綁定所有事件監聽器
+     * 綁定所有互動事件
      */
     function bindEvents() {
-      els.btnCloseToast.addEventListener('click', () => {
-        els.toastBanner.classList.add('hidden');
-      });
+      els.btnCloseToast.addEventListener('click', () => els.toastBanner.classList.add('hidden'));
 
       els.btnPlayToggle.addEventListener('click', () => {
         if (state.isPlaying) {
@@ -1325,113 +1539,152 @@
         }
       });
 
-      els.btnNext.addEventListener('click', () => {
-        if (!state.vocab.length) return;
-        const nextIdx = pickNextIndex();
-        state.currentIndex = nextIdx;
-        renderCurrentWord();
-        if (state.isPlaying) {
-          restartLoopFromCurrent();
-        } else {
-          playSingleWordSequence(nextIdx, ++state.sessionToken, false);
-        }
-      });
-
-      els.btnPrev.addEventListener('click', () => {
+      els.btnPrev.addEventListener('click', async () => {
         if (!state.vocab.length) return;
         const prevIdx = (state.currentIndex - 1 + state.vocab.length) % state.vocab.length;
         state.currentIndex = prevIdx;
         renderCurrentWord();
+        highlightRow(prevIdx);
         if (state.isPlaying) {
-          restartLoopFromCurrent();
-        } else {
-          playSingleWordSequence(prevIdx, ++state.sessionToken, false);
+          await restartLoopFromCurrent();
         }
       });
 
+      els.btnNext.addEventListener('click', async () => {
+        if (!state.vocab.length) return;
+        const nextIdx = pickNextIndex();
+        state.currentIndex = nextIdx;
+        renderCurrentWord();
+        highlightRow(nextIdx);
+        if (state.isPlaying) {
+          await restartLoopFromCurrent();
+        }
+      });
+
+      // 切換隨機 / 順序模式
       els.btnModeShuffle.addEventListener('click', () => {
         state.mode = 'shuffle';
+        els.btnModeShuffle.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 transition';
+        els.btnModeSeq.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition';
         renderCurrentWord();
-        if (state.isPlaying) {
-          restartLoopFromCurrent();
-        }
+        showToast('已切換為「不重複隨機播放」模式');
       });
 
       els.btnModeSeq.addEventListener('click', () => {
-        state.mode = 'sequential';
+        state.mode = 'sequence';
+        els.btnModeSeq.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 transition';
+        els.btnModeShuffle.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition';
         renderCurrentWord();
-        if (state.isPlaying) {
-          restartLoopFromCurrent();
-        }
+        showToast('已切換為「順序播放」模式');
       });
 
+      // 語速與間隔滑桿
       els.rateRange.addEventListener('input', (e) => {
-        state.rate = Number(e.target.value);
-        els.rateValue.textContent = `${state.rate.toFixed(2)}x`;
+        state.rate = parseFloat(e.target.value);
+        const tag = state.rate === 0.9 ? '（推薦新手）' : '';
+        els.rateValue.textContent = `${state.rate.toFixed(2)}x${tag}`;
       });
 
       els.pauseRange.addEventListener('input', (e) => {
-        state.pauseSeconds = Number(e.target.value);
+        state.pauseSeconds = parseFloat(e.target.value);
         els.pauseValue.textContent = `${state.pauseSeconds.toFixed(1)} 秒`;
       });
 
       els.jpVoiceSelect.addEventListener('change', (e) => {
-        state.jpVoiceName = e.target.value;
+        state.selectedJpVoiceURI = e.target.value;
       });
 
       els.cnVoiceSelect.addEventListener('change', (e) => {
-        state.cnVoiceName = e.target.value;
+        state.selectedCnVoiceURI = e.target.value;
       });
 
       els.wakeLockToggle.addEventListener('change', () => {
         updateWakeLock();
       });
 
-      els.vocabForm.addEventListener('submit', handleVocabFormSubmit);
-      els.btnCancelEdit.addEventListener('click', resetFormToAdd);
+      // 新增 / 編輯表單送出
+      els.vocabForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const jp = els.inputJp.value.trim();
+        const cn = els.inputCn.value.trim();
+        const category = els.inputCategory.value;
+        const editIdx = Number(els.editIndex.value);
 
+        if (!jp || !cn) return;
+
+        if (editIdx >= 0 && editIdx < state.vocab.length) {
+          state.vocab[editIdx] = { jp, cn, category };
+          showToast(`已更新生字「${jp}」`);
+        } else {
+          state.vocab.unshift({ jp, cn, category });
+          state.currentIndex = 0;
+          showToast(`已新增「${jp}」到清單頂部！`);
+        }
+
+        resetForm();
+        saveVocab();
+        renderVocabList();
+        renderCurrentWord();
+      });
+
+      els.btnCancelEdit.addEventListener('click', resetForm);
+
+      function resetForm() {
+        els.editIndex.value = '-1';
+        els.inputJp.value = '';
+        els.inputCn.value = '';
+        els.formTitle.textContent = '➕ 新增生字到清單';
+        els.btnSubmitVocab.textContent = '加入生字庫';
+        els.btnCancelEdit.classList.add('hidden');
+      }
+
+      // 匯出與匯入
       els.btnExportCsv.addEventListener('click', exportCsv);
       els.btnExportJson.addEventListener('click', exportJson);
       els.importFileInput.addEventListener('change', handleImportFile);
+      els.btnExportOfflineWav.addEventListener('click', exportOfflinePracticeWav);
 
+      // 搜尋過濾
       els.searchInput.addEventListener('input', (e) => {
         state.searchQuery = e.target.value;
         renderVocabList();
       });
 
+      // 還原預設清單
       els.btnResetDefault.addEventListener('click', async () => {
-        await stopPlayback();
-        state.vocab = DEFAULT_VOCAB.map(item => ({ ...item }));
+        if (state.isPlaying) await stopPlayback();
+        state.vocab = DEFAULT_VOCAB.map((item) => ({ ...item }));
         state.currentIndex = 0;
         state.playedSet.clear();
         saveVocab();
-        resetFormToAdd();
         renderVocabList();
         renderCurrentWord();
-        showToast('已還原為 30 個日文新手核心生字。', 'success');
+        showToast('已還原預設 30 個新手核心生字！');
       });
 
-      els.btnRecordToggle.addEventListener('click', toggleTabAudioRecording);
+      // 錄音按鈕
+      els.btnRecordToggle.addEventListener('click', toggleAudioRecording);
 
-      // Modal 控制
-      els.btnOpenGuide.addEventListener('click', () => {
-        els.guideModal.classList.remove('hidden');
-        els.guideModal.classList.add('flex');
-      });
-      const closeGuide = () => {
-        els.guideModal.classList.add('hidden');
-        els.guideModal.classList.remove('flex');
-      };
-      els.btnCloseGuide.addEventListener('click', closeGuide);
-      els.btnGotItGuide.addEventListener('click', closeGuide);
+      // 說明彈窗控制
+      els.btnOpenGuide.addEventListener('click', () => els.guideModal.classList.remove('hidden'));
+      els.btnCloseGuide.addEventListener('click', () => els.guideModal.classList.add('hidden'));
+      els.btnGotItGuide.addEventListener('click', () => els.guideModal.classList.add('hidden'));
       els.guideModal.addEventListener('click', (e) => {
-        if (e.target === els.guideModal) closeGuide();
+        if (e.target === els.guideModal) els.guideModal.classList.add('hidden');
       });
 
-      // 頁面重新顯示時嘗試恢復 Wake Lock
+      // 頁面重新顯示時嘗試恢復 Wake Lock 與語音狀態
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && state.isPlaying) {
-          updateWakeLock();
+        if (state.isPlaying) {
+          if (els.keepAliveAudio.paused && state.keepAliveReady) {
+            els.keepAliveAudio.play().catch(() => {});
+          }
+          if ('speechSynthesis' in window && window.speechSynthesis.paused) {
+            window.speechSynthesis.resume();
+          }
+          if (document.visibilityState === 'visible') {
+            updateWakeLock();
+          }
         }
       });
     }
@@ -1442,6 +1695,7 @@
     function init() {
       loadVocab();
       bindEvents();
+      setupMediaSessionHandlers();
       renderVocabList();
       renderCurrentWord();
 
